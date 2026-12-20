@@ -1,0 +1,4 @@
+{
+  "files": { "includes": ["src/**/*.ts", "test/**/*.js"] },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } }
+}

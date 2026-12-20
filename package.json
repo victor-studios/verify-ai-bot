@@ -1,0 +1,59 @@
+{
+  "name": "@victor-studios/verify-ai-bot",
+  "version": "0.1.0",
+  "description": "Verify AI crawler claims using operator-published IP ranges and optional reverse DNS.",
+  "author": "Victor Studios",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./express": { "types": "./dist/express.d.ts", "default": "./dist/express.js" },
+    "./fastify": { "types": "./dist/fastify.d.ts", "default": "./dist/fastify.js" },
+    "./hono": { "types": "./dist/hono.d.ts", "default": "./dist/hono.js" },
+    "./next": { "types": "./dist/next.d.ts", "default": "./dist/next.js" },
+    "./fetch": { "types": "./dist/fetch.d.ts", "default": "./dist/fetch.js" }
+  },
+  "imports": {
+    "#dns": { "node": "./dist/dns-node.js", "default": "./dist/dns-disabled.js" }
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "biome lint .",
+    "test": "npm run build && vitest run",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@victor-studios/ai-crawlers": "^0.1.0",
+    "fastify-plugin": "^5.0.0"
+  },
+  "peerDependencies": {
+    "connect": "^3.0.0",
+    "express": "^4.0.0 || ^5.0.0",
+    "fastify": "^5.0.0",
+    "hono": "^4.0.0",
+    "next": "^15.0.0 || ^16.0.0"
+  },
+  "peerDependenciesMeta": {
+    "connect": { "optional": true },
+    "express": { "optional": true },
+    "fastify": { "optional": true },
+    "hono": { "optional": true },
+    "next": { "optional": true }
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.0.0",
+    "@types/node": "^20.0.0",
+    "connect": "^3.0.0",
+    "express": "^5.0.0",
+    "fastify": "^5.0.0",
+    "hono": "^4.0.0",
+    "next": "^15.5.0",
+    "typescript": "~5.9.0",
+    "vitest": "^3.2.0"
+  }
+}
