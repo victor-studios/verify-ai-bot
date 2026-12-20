@@ -1,16 +1,11 @@
-# @victor-studios/verify-ai-bot
+# verify-ai-bot
 
-Find out whether a request really came from the AI crawler named in its User-Agent. The library checks the client IP against operator-published ranges and can also run forward-confirmed reverse DNS in Node.js.
+[![CI](https://github.com/victor-studios/verify-ai-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/victor-studios/verify-ai-bot/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/victor-studios/verify-ai-bot/badge)](https://scorecard.dev/viewer/?uri=github.com/victor-studios/verify-ai-bot)
 
-## Install
+Find out whether a request really came from the AI crawler named in its User-Agent. Anyone can send `User-Agent: GPTBot`; this library checks the client IP against the ranges the operator publishes, and can also run forward-confirmed reverse DNS in Node.js. It ships middleware for Express, Fastify, Hono, Next.js and plain fetch handlers.
 
-```sh
-npm install @victor-studios/verify-ai-bot
-```
-
-The package is ESM with TypeScript declarations. The minimum Node.js version is 20. Install only the framework you use.
-
-## Core API
+The crawler list, IP range snapshots and DNS suffixes come from [@victor-studios/ai-crawlers](https://github.com/victor-studios/ai-crawlers), where every entry cites the operator's own documentation.
 
 ```ts
 import { verifyRequest } from "@victor-studios/verify-ai-bot";
@@ -19,99 +14,163 @@ const { claimed, verdict, method } = await verifyRequest({
   userAgent: req.headers["user-agent"],
   ip: req.socket.remoteAddress,
 });
+// For "User-Agent: GPTBot" from an address outside OpenAI's list:
+// claimed.id is "gptbot", verdict is "spoofed", method is "ip-range"
 ```
 
-`claimed` is the matching crawler record from the data package, or `null`. Use `verdict` to determine whether the claim was verified.
+## Install
+
+```sh
+npm install @victor-studios/verify-ai-bot
+```
+
+ESM only, with TypeScript declarations. Node.js 20 or later. Install only the framework you use; the framework packages are optional peer dependencies.
+
+## Verdicts
 
 | Verdict | Meaning |
 | --- | --- |
-| `verified` | The IP matched a published range or passed forward-confirmed reverse DNS. |
-| `spoofed` | A recognized crawler claim failed the available checks. |
-| `unverifiable` | No applicable check ran. The operator may publish no verification method, the source IP may be missing or invalid, or the operator may publish only a DNS rule while DNS is disabled or unavailable. |
-| `not-a-bot` | The User-Agent matched no crawler in the data package. |
+| `verified` | The IP is in a range the operator publishes, or passed forward-confirmed reverse DNS. |
+| `spoofed` | The User-Agent names a crawler, and a check the operator supports failed. |
+| `unverifiable` | No check could run: the operator publishes no IP list or DNS rule, the client IP is missing or invalid, or the operator publishes only a DNS rule and DNS is off or unavailable. |
+| `not-a-bot` | The User-Agent names no crawler in the dataset. |
 
-`method` is `"ip-range"`, `"reverse-dns"`, or `null` when no check ran. Pass `dns: true` in Node.js to try DNS when an IP range check cannot verify a claim and the operator publishes a DNS rule. The DNS check requires both a documented hostname suffix and a forward lookup that returns the client IP. DNS lookup failures count as a failed check.
+`claimed` is the crawler record from `@victor-studios/ai-crawlers`, or `null`. `method` is `"ip-range"`, `"reverse-dns"`, or `null` when no check ran.
+
+The checks fail safe:
+
+- A crawler whose operator publishes IP ranges, arriving from an IP outside them, is `spoofed`.
+- If a User-Agent names more than one crawler, every claim is checked and any failed claim makes the request `spoofed`. Adding a second token for a crawler that cannot be verified does not hide a failed one.
+- `unverifiable` is never treated as verified. Decide yourself what to do with it.
+
+## Reverse DNS (Node.js only)
+
+Pass `dns: true` to use reverse DNS when the IP range check did not verify a claim and the operator documents a reverse DNS domain (for example Googlebot, Applebot, YouBot or Kagibot). The check is forward-confirmed:
+
+1. look up the PTR name of the client IP,
+2. the name must end in one of the operator's documented domains,
+3. look up that name's A (IPv4) or AAAA (IPv6) records, which must include the client IP.
+
+A failed or timed-out lookup counts as a failed check, so the verdict is `spoofed`. Each DNS query gives up after 2 seconds and is tried at most twice. Results are not cached: if you enable DNS on busy routes, cache verdicts by IP yourself.
+
+DNS needs `node:dns`. Outside Node.js (Cloudflare Workers, Vercel Edge, the browser) the package resolves to a build without DNS, and `dns: true` has no effect. The Next.js and Fetch adapters never use DNS.
 
 ## Client IP and trusted proxies
 
-**Forwarding headers, including `X-Forwarded-For`, are ignored by default.** Express and Fastify use the socket's remote address by default, independently of their framework proxy settings. Hono, Next.js, and the Fetch adapter can get an address from trusted runtime metadata via `getIp`.
+**Forwarding headers, including `X-Forwarded-For`, are ignored by default.** Express and Fastify use the socket's remote address, whatever their own proxy settings are. Hono, Next.js and the Fetch adapter take the address from `getIp`, which should read trusted runtime data, such as Hono's `getConnInfo` helper.
 
-Set `trustProxy: true` to use the first address in `X-Forwarded-For`. Set `trustProxy: "header-name"` to use a header controlled by your proxy. Enable either option only if the app is reachable exclusively through trusted ingress that sanitizes the chosen header and supplies the client IP. A client-controlled header can make a forged crawler claim appear verified. When `trustProxy` is enabled, a missing or invalid header yields `unverifiable` for a recognized crawler.
+If your app runs behind a proxy, set `trustProxy`:
 
-Pass a trusted connection address to the core API. Framework adapters default to `onSpoofed: "tag"`. Use `onSpoofed: "block"` for a 403 on `spoofed` requests. The Fetch adapter exposes the decision as `blocked` for your handler to apply.
+| `trustProxy` | Client IP used |
+| --- | --- |
+| `false` (default) | The connection's own address (Express, Fastify) or `getIp`. |
+| `true` or `1` | The **last** `X-Forwarded-For` entry: the address your proxy saw. |
+| A number `n` | The `n`th `X-Forwarded-For` entry from the right, for `n` proxies in a row that each append to the header. |
+| A header name, such as `"cf-connecting-ip"` | That header, which must hold exactly one address. A list is rejected. |
+
+Entries to the left of your own proxies are whatever the client sent. A client can put a real GPTBot address there, so they are never used. If the chain has fewer entries than `n`, or the header is missing or invalid, the result is `unverifiable`.
+
+Only enable `trustProxy` if every request reaches the app through proxies you control, which overwrite or append to the chosen header. If clients can reach the app directly, they can set the header themselves.
+
+## Blocking
+
+Framework adapters default to `onSpoofed: "tag"`: they record the result and let the request through. With `onSpoofed: "block"` they answer `spoofed` requests with a 403. Only `spoofed` is ever blocked. The Fetch adapter returns the decision as `blocked` for your handler to apply.
 
 ## Express
 
 ```ts
 import express from "express";
 import { verifyAiBot } from "@victor-studios/verify-ai-bot/express";
+
 const app = express();
 app.use(verifyAiBot({ onSpoofed: "block" }));
+app.get("/", (req, res) => res.send(req.aiBot?.verdict));
 app.listen(3000);
 ```
 
-The result is available as `req.aiBot`. This middleware also works with Connect. In Node.js, enable optional DNS with `dns: true`.
+The result is on `req.aiBot`. The middleware also works with Connect. Add `dns: true` for reverse DNS.
 
 ## Fastify
 
 ```ts
 import Fastify from "fastify";
 import { verifyAiBot } from "@victor-studios/verify-ai-bot/fastify";
+
 const app = Fastify();
 await app.register(verifyAiBot, { onSpoofed: "block" });
 app.get("/", (req) => ({ verdict: req.aiBot?.verdict }));
 ```
 
-In Node.js, enable optional DNS with `dns: true`.
+Add `dns: true` for reverse DNS.
 
 ## Hono
 
 ```ts
 import { Hono } from "hono";
 import { verifyAiBot, type VerifyAiBotEnv } from "@victor-studios/verify-ai-bot/hono";
+
 const app = new Hono<VerifyAiBotEnv>();
 app.use(verifyAiBot({ trustProxy: "x-client-ip", onSpoofed: "block" }));
 app.get("/", (c) => c.json(c.get("aiBot")));
 ```
 
-Here `x-client-ip` is supplied by trusted ingress. In Node.js, you can also pass `dns: true`.
+Here `x-client-ip` is set by your own ingress. On Node.js you can add `dns: true`.
 
-## Next.js Edge middleware
+## Next.js middleware
 
 ```ts
+// middleware.ts (proxy.ts in Next.js 16)
 import type { NextRequest } from "next/server";
 import { verifyAiBot } from "@victor-studios/verify-ai-bot/next";
+
 const verify = verifyAiBot({ trustProxy: "x-client-ip" });
-export function middleware(request: NextRequest) { return verify(request); }
-export const config = { matcher: "/:path*" };
+export function middleware(request: NextRequest) {
+  return verify(request);
+}
 ```
 
-Use this in `middleware.ts` with a trusted ingress header. The adapter checks IP ranges and sets `x-ai-bot-verdict` on the request forwarded to your route. Read the verdict header only on routes covered by middleware.
+The adapter checks IP ranges only and sets `x-ai-bot-verdict` on the request passed to your routes, overwriting any value the client sent. Only trust that header on routes the middleware runs on. Use a client IP header your host sets and overwrites; check your host's documentation for its name.
 
-## Fetch on Cloudflare Workers
+## Fetch handlers
+
+Cloudflare Workers:
 
 ```ts
 import { verifyAiBot } from "@victor-studios/verify-ai-bot/fetch";
+
 const verify = verifyAiBot({ trustProxy: "cf-connecting-ip", onSpoofed: "block" });
-export default { fetch(request: Request) {
-  return new Response(null, { status: verify(request).blocked ? 403 : 200 });
-} };
+export default {
+  fetch(request: Request) {
+    return new Response(null, { status: verify(request).blocked ? 403 : 200 });
+  },
+};
 ```
 
-The example uses a client IP header supplied by Cloudflare. The Fetch adapter checks IP ranges and returns the full result with `blocked`.
-
-## Fetch on Deno
+Deno:
 
 ```ts
 import { verifyAiBot } from "npm:@victor-studios/verify-ai-bot/fetch";
-Deno.serve((request, { remoteAddr }) => {
-  const verify = verifyAiBot({ getIp: () => remoteAddr.hostname, onSpoofed: "block" });
+
+Deno.serve((request, info) => {
+  const verify = verifyAiBot({ getIp: () => info.remoteAddr.hostname, onSpoofed: "block" });
   return new Response(null, { status: verify(request).blocked ? 403 : 200 });
 });
 ```
 
-## Data and license
+The Fetch adapter checks IP ranges only and returns the full result plus `blocked`.
 
-Crawler verification uses data from @victor-studios/ai-crawlers. Update that dependency to refresh the bundled crawler IP snapshots.
+## Keeping the data current
 
-MIT © Victor Studios
+The IP ranges are snapshots bundled in `@victor-studios/ai-crawlers`, which is refreshed when operators change their lists. Keep that dependency up to date (for example with Dependabot or Renovate) so new crawler addresses are not reported as `spoofed`.
+
+## Related
+
+- [ai-crawlers](https://github.com/victor-studios/ai-crawlers): the dataset this library reads, with the official source for every crawler.
+
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
+## Licence
+
+[MIT](LICENSE) © Victor Studios

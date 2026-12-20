@@ -1,4 +1,4 @@
-import { clientIp, shouldBlock, type WebAdapterOptions } from "./adapter.js";
+import { checkOptions, clientIp, shouldBlock, type WebAdapterOptions } from "./adapter.js";
 import { type VerificationResult, verifyByIpRange } from "./ip-range.js";
 
 export interface FetchVerification extends VerificationResult {
@@ -9,6 +9,7 @@ export interface FetchVerification extends VerificationResult {
 export function verifyAiBot<RequestType extends Request = Request>(
   options: WebAdapterOptions<RequestType> = {},
 ): (request: RequestType) => FetchVerification {
+  checkOptions(options);
   return (request) => {
     const result = verifyByIpRange({
       userAgent: request.headers.get("user-agent"),

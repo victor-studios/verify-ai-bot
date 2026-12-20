@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import fastifyPlugin from "fastify-plugin";
-import { blockedMessage, clientIp, type NodeAdapterOptions, shouldBlock } from "./adapter.js";
+import { blockedMessage, checkOptions, clientIp, type NodeAdapterOptions, shouldBlock } from "./adapter.js";
 import { type VerificationResult, verifyRequest } from "./index.js";
 
 declare module "fastify" {
@@ -10,6 +10,7 @@ declare module "fastify" {
 }
 
 const plugin: FastifyPluginAsync<NodeAdapterOptions> = async (app, options) => {
+  checkOptions(options);
   app.decorateRequest("aiBot", null);
   app.addHook("onRequest", async (request, reply) => {
     const result = await verifyRequest({

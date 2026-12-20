@@ -1,31 +1,86 @@
 {
   "name": "@victor-studios/verify-ai-bot",
   "version": "0.1.0",
-  "description": "Verify AI crawler claims using operator-published IP ranges and optional reverse DNS.",
-  "author": "Victor Studios",
+  "description": "Check that a request claiming to be an AI crawler (GPTBot, ClaudeBot, Googlebot and others) really comes from it, using the operator's published IP ranges and forward-confirmed reverse DNS. Express, Fastify, Hono, Next.js and fetch adapters.",
   "license": "MIT",
+  "author": "Victor Studios (https://vstd.io)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/victor-studios/verify-ai-bot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/victor-studios/verify-ai-bot/issues"
+  },
+  "homepage": "https://github.com/victor-studios/verify-ai-bot#readme",
+  "keywords": [
+    "ai-crawlers",
+    "bot-detection",
+    "bot-verification",
+    "gptbot",
+    "claudebot",
+    "googlebot",
+    "crawler",
+    "reverse-dns",
+    "security",
+    "express",
+    "fastify",
+    "hono",
+    "nextjs",
+    "middleware"
+  ],
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./express": { "types": "./dist/express.d.ts", "default": "./dist/express.js" },
-    "./fastify": { "types": "./dist/fastify.d.ts", "default": "./dist/fastify.js" },
-    "./hono": { "types": "./dist/hono.d.ts", "default": "./dist/hono.js" },
-    "./next": { "types": "./dist/next.d.ts", "default": "./dist/next.js" },
-    "./fetch": { "types": "./dist/fetch.d.ts", "default": "./dist/fetch.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./express": {
+      "types": "./dist/express.d.ts",
+      "default": "./dist/express.js"
+    },
+    "./fastify": {
+      "types": "./dist/fastify.d.ts",
+      "default": "./dist/fastify.js"
+    },
+    "./hono": {
+      "types": "./dist/hono.d.ts",
+      "default": "./dist/hono.js"
+    },
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "default": "./dist/next.js"
+    },
+    "./fetch": {
+      "types": "./dist/fetch.d.ts",
+      "default": "./dist/fetch.js"
+    },
+    "./package.json": "./package.json"
   },
   "imports": {
-    "#dns": { "node": "./dist/dns-node.js", "default": "./dist/dns-disabled.js" }
+    "#dns": {
+      "node": "./dist/dns-node.js",
+      "default": "./dist/dns-disabled.js"
+    }
   },
-  "files": ["dist", "README.md", "LICENSE"],
-  "engines": { "node": ">=20" },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "rm -rf dist && tsc -p tsconfig.json",
     "lint": "biome lint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && vitest run",
     "prepack": "npm run build"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "@victor-studios/ai-crawlers": "^0.1.0",
@@ -39,11 +94,21 @@
     "next": "^15.0.0 || ^16.0.0"
   },
   "peerDependenciesMeta": {
-    "connect": { "optional": true },
-    "express": { "optional": true },
-    "fastify": { "optional": true },
-    "hono": { "optional": true },
-    "next": { "optional": true }
+    "connect": {
+      "optional": true
+    },
+    "express": {
+      "optional": true
+    },
+    "fastify": {
+      "optional": true
+    },
+    "hono": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",

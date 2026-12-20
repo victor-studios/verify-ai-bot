@@ -16,7 +16,8 @@ import { gptBot, unrelatedIp } from "./fixtures.js";
 const url = "https://example.test/";
 const headers = {
   "user-agent": gptBot.userAgent,
-  "x-forwarded-for": `${gptBot.ipv4}, 192.0.2.1`,
+  // The proxy appended the crawler's address; the entry before it came from the client.
+  "x-forwarded-for": `192.0.2.1, ${gptBot.ipv4}`,
   "x-client-ip": gptBot.ipv4,
 };
 

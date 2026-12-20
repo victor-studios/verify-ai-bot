@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { blockedMessage, clientIp, type NodeAdapterOptions, shouldBlock } from "./adapter.js";
+import { blockedMessage, checkOptions, clientIp, type NodeAdapterOptions, shouldBlock } from "./adapter.js";
 import { type VerificationResult, verifyRequest } from "./index.js";
 
 declare module "http" {
@@ -9,6 +9,7 @@ declare module "http" {
 }
 
 export function verifyAiBot(options: NodeAdapterOptions = {}) {
+  checkOptions(options);
   return (req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void): void => {
     void verifyRequest({
       userAgent: req.headers["user-agent"],

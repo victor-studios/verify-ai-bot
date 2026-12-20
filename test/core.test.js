@@ -1,7 +1,10 @@
-import { promises as dns } from "node:dns";
+import { promises as dnsPromises } from "node:dns";
 import { verifyRequest } from "@victor-studios/verify-ai-bot";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { crawlerFixture, gptBot, unrelatedIp } from "./fixtures.js";
+
+// The library queries through its own Resolver instance.
+const dns = dnsPromises.Resolver.prototype;
 
 afterEach(() => vi.restoreAllMocks());
 

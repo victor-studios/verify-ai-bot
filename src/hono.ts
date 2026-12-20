@@ -1,5 +1,5 @@
 import type { Context, MiddlewareHandler } from "hono";
-import { blockedMessage, clientIp, type NodeAdapterOptions, shouldBlock } from "./adapter.js";
+import { blockedMessage, checkOptions, clientIp, type NodeAdapterOptions, shouldBlock } from "./adapter.js";
 import { type VerificationResult, verifyRequest } from "./index.js";
 
 export interface VerifyAiBotEnv {
@@ -11,6 +11,7 @@ export interface HonoOptions extends NodeAdapterOptions {
 }
 
 export function verifyAiBot(options: HonoOptions = {}): MiddlewareHandler<VerifyAiBotEnv> {
+  checkOptions(options);
   return async (context, next) => {
     const result = await verifyRequest({
       userAgent: context.req.header("user-agent"),

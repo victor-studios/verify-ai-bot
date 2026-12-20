@@ -2,8 +2,13 @@ import type { VerificationResult } from "./ip-range.js";
 
 export type SpoofedAction = "block" | "tag";
 
-/** true trusts X-Forwarded-For. A string names a trusted proxy's client-IP header. */
-export type TrustProxy = boolean | string;
+/**
+ * Where the client IP comes from. Defaults to false: the connection's own address.
+ * - `true` or `1`: the last (rightmost) X-Forwarded-For entry, the one your proxy appended.
+ * - A number n: the nth X-Forwarded-For entry from the right, for n trusted proxies in a row.
+ * - A header name: that header, which must hold exactly one address set by your proxy.
+ */
+export type TrustProxy = boolean | number | string;
 
 export interface AdapterOptions {
   /** Defaults to tag. Only spoofed requests can be blocked. */
@@ -23,8 +28,25 @@ export interface WebAdapterOptions<RequestType = Request> extends AdapterOptions
 
 export const blockedMessage = "AI crawler verification failed";
 
+const forwardedFor = "x-forwarded-for";
+const headerName = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+
 export function shouldBlock(result: VerificationResult, options: AdapterOptions): boolean {
   return options.onSpoofed === "block" && result.verdict === "spoofed";
+}
+
+/** Throws on a trustProxy value that would silently pick the wrong address. */
+export function checkOptions(options: AdapterOptions): void {
+  const { trustProxy, onSpoofed } = options;
+  if (onSpoofed !== undefined && onSpoofed !== "block" && onSpoofed !== "tag") {
+    throw new TypeError(`onSpoofed must be "block" or "tag", got ${String(onSpoofed)}`);
+  }
+  if (trustProxy === undefined || typeof trustProxy === "boolean") return;
+  if (typeof trustProxy === "number" && Number.isInteger(trustProxy) && trustProxy >= 0) return;
+  if (typeof trustProxy === "string" && headerName.test(trustProxy)) return;
+  throw new TypeError(
+    `trustProxy must be a boolean, a whole number of proxies or a header name, got ${String(trustProxy)}`,
+  );
 }
 
 export function clientIp(
@@ -34,12 +56,26 @@ export function clientIp(
 ): string | null | undefined {
   if (!trustProxy) return getPeerIp();
 
-  const name = trustProxy === true ? "x-forwarded-for" : trustProxy.toLowerCase();
+  const name = typeof trustProxy === "string" ? trustProxy.toLowerCase() : forwardedFor;
   const header = getHeader(name);
-  if (name === "x-forwarded-for") {
-    const chain = Array.isArray(header) ? header[0] : header;
-    return chain?.split(",", 1)[0]?.trim();
-  }
+  const value = Array.isArray(header) ? header.join(",") : header;
+  if (typeof value !== "string") return null;
 
-  return typeof header === "string" && !header.includes(",") ? header.trim() : null;
+  if (name !== forwardedFor) return value.includes(",") ? null : stripPort(value);
+
+  // Each proxy appends the address it received the request from, so only entries counted
+  // from the right were written by proxies you trust. Entries to their left are whatever
+  // the client sent and must never be used.
+  const hops = typeof trustProxy === "number" ? trustProxy : 1;
+  const chain = value.split(",");
+  return chain.length < hops ? null : stripPort(chain[chain.length - hops]);
+}
+
+/** "[2001:db8::1]:443" and "192.0.2.1:443" become the bare address. */
+function stripPort(value: string): string {
+  const text = value.trim();
+  const bracketed = /^\[([^\]]+)\](?::\d{1,5})?$/.exec(text);
+  if (bracketed) return bracketed[1];
+  const ipv4 = /^(\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/.exec(text);
+  return ipv4 ? ipv4[1] : text;
 }

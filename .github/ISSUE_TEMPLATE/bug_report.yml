@@ -1,0 +1,25 @@
+name: Bug report
+description: verifyRequest or an adapter gives a wrong verdict or fails
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: If a forged request is reported as verified, do not open an issue. Follow SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The User-Agent and IP (or headers) you passed, your options, what you expected, and what you got.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime and framework
+      description: For example Node 22 with Express 5, or Cloudflare Workers.
