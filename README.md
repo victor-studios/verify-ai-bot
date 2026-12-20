@@ -1,6 +1,8 @@
 # verify-ai-bot
 
 [![CI](https://github.com/victor-studios/verify-ai-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/victor-studios/verify-ai-bot/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@victor-studios/verify-ai-bot)](https://www.npmjs.com/package/@victor-studios/verify-ai-bot)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/victor-studios/verify-ai-bot/badge)](https://scorecard.dev/viewer/?uri=github.com/victor-studios/verify-ai-bot)
 
 Find out whether a request really came from the AI crawler named in its User-Agent. Anyone can send `User-Agent: GPTBot`; this library checks the client IP against the ranges the operator publishes, and can also run forward-confirmed reverse DNS in Node.js. It ships middleware for Express, Fastify, Hono, Next.js and plain fetch handlers.
@@ -165,7 +167,7 @@ The IP ranges are snapshots bundled in `@victor-studios/ai-crawlers`, which is r
 
 ## Related
 
-- [ai-crawlers](https://github.com/victor-studios/ai-crawlers): the dataset this library reads, with the official source for every crawler.
+[ai-crawlers](https://github.com/victor-studios/ai-crawlers) (the dataset this library reads, with the official source for every crawler); [next-indexing-kit](https://github.com/victor-studios/next-indexing-kit) (robots.txt and indexing rules for Next.js).
 
 ## Contributing
 
