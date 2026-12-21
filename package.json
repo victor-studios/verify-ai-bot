@@ -84,7 +84,7 @@
   },
   "dependencies": {
     "@victor-studios/ai-crawlers": "^0.1.0",
-    "fastify-plugin": "^5.0.0"
+    "fastify-plugin": "^6.0.1"
   },
   "peerDependencies": {
     "connect": "^3.0.0",
