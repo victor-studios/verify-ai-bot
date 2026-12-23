@@ -1,3 +1,4 @@
+import { crawlers } from "@victor-studios/ai-crawlers";
 import { robotsTxt } from "@victor-studios/verify-ai-bot";
 import { verifyAiBot as verifyExpress } from "@victor-studios/verify-ai-bot/express";
 import { verifyAiBot as verifyFastify } from "@victor-studios/verify-ai-bot/fastify";
@@ -29,6 +30,27 @@ it("blocks crawlers whose every purpose is listed, verified or not", () => {
 it("lets through a crawler that also has an allowed purpose", () => {
   expect(blocked(crawlerFixture("applebot").userAgent)).toBe(false);
   expect(blocked(crawlerFixture("applebot").userAgent, "/", { blockPurposes: ["training", "search"] })).toBe(true);
+});
+
+it("ignores the purpose other next to a specific one", () => {
+  expect(blocked("Amazonbot/0.1")).toBe(true);
+  expect(blocked("meta-externalagent/1.1")).toBe(true);
+  expect(blocked("GoogleOther")).toBe(false);
+  expect(blocked("GoogleOther", "/", { blockPurposes: ["other"] })).toBe(true);
+  expect(blocked("Amazonbot/0.1", "/", { blockPurposes: ["other"] })).toBe(false);
+});
+
+it("cannot be avoided by adding the name of an allowed crawler", () => {
+  for (const userAgent of ["GPTBot OAI-SearchBot", "OAI-SearchBot GPTBot", "CCBot Applebot"]) {
+    expect(blocked(userAgent)).toBe(true);
+  }
+});
+
+it("does not block an allowed crawler because its real User-Agent mentions another", () => {
+  const allowed = crawlers.filter(({ purposes }) => !purposes.includes("training") && !purposes.includes("dataset"));
+  for (const userAgent of allowed.flatMap((crawler) => crawler.userAgent.examples)) {
+    expect(blocked(userAgent), userAgent).toBe(false);
+  }
 });
 
 it("blocks nothing by default", () => {

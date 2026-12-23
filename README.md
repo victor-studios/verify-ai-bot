@@ -87,8 +87,9 @@ app.use(verifyAiBot({ onSpoofed: "block", blockPurposes: ["training", "dataset"]
 ```
 
 - The purposes are `training`, `search`, `user-fetch`, `agent`, `ads`, `dataset` and `other`. An unknown one throws.
-- A crawler is blocked only when **all** its documented purposes are listed. Applebot does search and training, so `["training"]` lets it through; ask Apple not to train with the `Applebot-Extended` robots.txt token instead.
-- It applies to any request that names the crawler, whether or not it can be verified. It does not stop a scraper that hides its name.
+- A crawler is blocked only when **all** its documented purposes are listed. Applebot does search and training, so the example lets it through; ask Apple not to train with the `Applebot-Extended` robots.txt token instead.
+- `other` is ignored when the operator also documents a more specific purpose, so Amazonbot and meta-externalagent (training and other) count as training crawlers.
+- It applies to any request that names the crawler, also next to other crawler names, whether or not it can be verified. It does not stop a scraper that hides its name.
 - Blocked crawlers can still read `/robots.txt`. A crawler that gets an error there may treat the whole site as allowed ([RFC 9309, section 2.3.1.3](https://www.rfc-editor.org/rfc/rfc9309#section-2.3.1.3)).
 
 `robotsTxt` writes the matching robots.txt group, including tokens that never appear in requests, such as `Google-Extended`:

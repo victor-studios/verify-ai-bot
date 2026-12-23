@@ -1,4 +1,4 @@
-import type { VerificationResult } from "./ip-range.js";
+import { claimedCrawlers, type VerificationResult } from "./ip-range.js";
 import { checkPurposes, isPurposeBlocked, type Purpose } from "./policy.js";
 
 export type SpoofedAction = "block" | "tag";
@@ -16,7 +16,7 @@ export interface AdapterOptions {
   onSpoofed?: SpoofedAction;
   /**
    * Answer crawlers with a 403 when all their documented purposes are listed, for example
-   * ["training", "dataset"]. They can still read /robots.txt. Defaults to blocking none.
+   * ["training", "dataset"]. "other" is ignored next to a more specific purpose. They can still read /robots.txt. Defaults to blocking none.
    */
   blockPurposes?: readonly Purpose[];
   /** Defaults to false. Enable only behind a proxy that controls the chosen header. */
@@ -38,9 +38,15 @@ const forwardedFor = "x-forwarded-for";
 const headerName = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
 /** @param path The request path, with or without a query string. */
-export function shouldBlock(result: VerificationResult, options: AdapterOptions, path: string): boolean {
+export function shouldBlock(
+  result: VerificationResult,
+  options: AdapterOptions,
+  path: string,
+  userAgent: string | null | undefined,
+): boolean {
   if (options.onSpoofed === "block" && result.verdict === "spoofed") return true;
-  if (!result.claimed || !isPurposeBlocked(result.claimed, options.blockPurposes)) return false;
+  // Check every crawler named, so adding the name of an allowed one does not lift the block.
+  if (!claimedCrawlers(userAgent).some((crawler) => isPurposeBlocked(crawler, options.blockPurposes))) return false;
   // RFC 9309 lets a crawler that gets a 4xx for robots.txt fetch everything, so keep it readable.
   return path.split("?", 1)[0] !== "/robots.txt";
 }

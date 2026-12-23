@@ -17,10 +17,14 @@ export function checkPurposes(blockPurposes: readonly Purpose[] | undefined): vo
 
 /**
  * True when every documented purpose of the crawler is on the list. A crawler that also does
- * something you allow, such as Applebot (search and training), is not blocked.
+ * something you allow, such as Applebot (search and training), is not blocked. "other" is a vague
+ * extra, so it only counts when the operator documents nothing else: Amazonbot (training and
+ * other) is a training crawler.
  */
 export function isPurposeBlocked(crawler: Crawler, blockPurposes: readonly Purpose[] | undefined): boolean {
-  return !!blockPurposes?.length && crawler.purposes.every((purpose) => blockPurposes.includes(purpose));
+  if (!blockPurposes?.length) return false;
+  const specific = crawler.purposes.filter((purpose) => purpose !== "other");
+  return (specific.length ? specific : crawler.purposes).every((purpose) => blockPurposes.includes(purpose));
 }
 
 /**

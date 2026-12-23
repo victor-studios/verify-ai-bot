@@ -23,7 +23,7 @@ export function verifyAiBot(options: NodeAdapterOptions = {}) {
     })
       .then((result) => {
         req.aiBot = result;
-        if (shouldBlock(result, options, originalPath(req))) {
+        if (shouldBlock(result, options, originalPath(req), req.headers["user-agent"])) {
           res.statusCode = 403;
           res.setHeader("content-type", "text/plain; charset=utf-8");
           res.end(blockedMessage);
