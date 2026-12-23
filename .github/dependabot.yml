@@ -10,8 +10,10 @@ updates:
         patterns: ["*"]
 
   # @victor-studios/ai-crawlers carries the IP range snapshots, so it gets its own pull requests.
+  # widen keeps the framework versions people already use in peerDependencies.
   - package-ecosystem: npm
     directory: /
+    versioning-strategy: widen
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
