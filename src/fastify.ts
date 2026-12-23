@@ -19,7 +19,7 @@ const plugin: FastifyPluginAsync<NodeAdapterOptions> = async (app, options) => {
       dns: options.dns,
     });
     request.aiBot = result;
-    if (shouldBlock(result, options)) {
+    if (shouldBlock(result, options, request.originalUrl)) {
       return reply.code(403).type("text/plain; charset=utf-8").send(blockedMessage);
     }
   });

@@ -15,6 +15,6 @@ export function verifyAiBot<RequestType extends Request = Request>(
       userAgent: request.headers.get("user-agent"),
       ip: clientIp(options.trustProxy, (name) => request.headers.get(name), () => options.getIp?.(request)),
     });
-    return { ...result, blocked: shouldBlock(result, options) };
+    return { ...result, blocked: shouldBlock(result, options, new URL(request.url).pathname) };
   };
 }

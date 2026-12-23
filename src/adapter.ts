@@ -1,4 +1,5 @@
 import type { VerificationResult } from "./ip-range.js";
+import { checkPurposes, isPurposeBlocked, type Purpose } from "./policy.js";
 
 export type SpoofedAction = "block" | "tag";
 
@@ -11,8 +12,13 @@ export type SpoofedAction = "block" | "tag";
 export type TrustProxy = boolean | number | string;
 
 export interface AdapterOptions {
-  /** Defaults to tag. Only spoofed requests can be blocked. */
+  /** What to do with spoofed requests. Defaults to tag. */
   onSpoofed?: SpoofedAction;
+  /**
+   * Answer crawlers with a 403 when all their documented purposes are listed, for example
+   * ["training", "dataset"]. They can still read /robots.txt. Defaults to blocking none.
+   */
+  blockPurposes?: readonly Purpose[];
   /** Defaults to false. Enable only behind a proxy that controls the chosen header. */
   trustProxy?: TrustProxy;
 }
@@ -26,18 +32,23 @@ export interface WebAdapterOptions<RequestType = Request> extends AdapterOptions
   getIp?: (request: RequestType) => string | null | undefined;
 }
 
-export const blockedMessage = "AI crawler verification failed";
+export const blockedMessage = "This crawler is not allowed";
 
 const forwardedFor = "x-forwarded-for";
 const headerName = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
-export function shouldBlock(result: VerificationResult, options: AdapterOptions): boolean {
-  return options.onSpoofed === "block" && result.verdict === "spoofed";
+/** @param path The request path, with or without a query string. */
+export function shouldBlock(result: VerificationResult, options: AdapterOptions, path: string): boolean {
+  if (options.onSpoofed === "block" && result.verdict === "spoofed") return true;
+  if (!result.claimed || !isPurposeBlocked(result.claimed, options.blockPurposes)) return false;
+  // RFC 9309 lets a crawler that gets a 4xx for robots.txt fetch everything, so keep it readable.
+  return path.split("?", 1)[0] !== "/robots.txt";
 }
 
 /** Throws on a trustProxy value that would silently pick the wrong address. */
 export function checkOptions(options: AdapterOptions): void {
-  const { trustProxy, onSpoofed } = options;
+  const { trustProxy, onSpoofed, blockPurposes } = options;
+  checkPurposes(blockPurposes);
   if (onSpoofed !== undefined && onSpoofed !== "block" && onSpoofed !== "tag") {
     throw new TypeError(`onSpoofed must be "block" or "tag", got ${String(onSpoofed)}`);
   }

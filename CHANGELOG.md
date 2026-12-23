@@ -4,6 +4,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+- `blockPurposes` in every adapter: answers crawlers with a 403 when all their documented purposes are listed. `/robots.txt` stays readable for them.
+- `robotsTxt(purposes)`: writes the matching robots.txt group.
+
+### Changed
+
+- The 403 body is now "This crawler is not allowed".
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

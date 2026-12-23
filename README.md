@@ -76,7 +76,32 @@ Only enable `trustProxy` if every request reaches the app through proxies you co
 
 ## Blocking
 
-Framework adapters default to `onSpoofed: "tag"`: they record the result and let the request through. With `onSpoofed: "block"` they answer `spoofed` requests with a 403. Only `spoofed` is ever blocked. The Fetch adapter returns the decision as `blocked` for your handler to apply.
+Framework adapters default to `onSpoofed: "tag"`: they record the result and let the request through. With `onSpoofed: "block"` they answer `spoofed` requests with a 403. Verified and unverifiable requests are never blocked by this option. The Fetch adapter returns the decision as `blocked` for your handler to apply.
+
+### Block by purpose
+
+`blockPurposes` answers crawlers with a 403 by what the operator says they are for. This blocks AI training crawlers and keeps AI search and user-requested fetches:
+
+```ts
+app.use(verifyAiBot({ onSpoofed: "block", blockPurposes: ["training", "dataset"] }));
+```
+
+- The purposes are `training`, `search`, `user-fetch`, `agent`, `ads`, `dataset` and `other`. An unknown one throws.
+- A crawler is blocked only when **all** its documented purposes are listed. Applebot does search and training, so `["training"]` lets it through; ask Apple not to train with the `Applebot-Extended` robots.txt token instead.
+- It applies to any request that names the crawler, whether or not it can be verified. It does not stop a scraper that hides its name.
+- Blocked crawlers can still read `/robots.txt`. A crawler that gets an error there may treat the whole site as allowed ([RFC 9309, section 2.3.1.3](https://www.rfc-editor.org/rfc/rfc9309#section-2.3.1.3)).
+
+`robotsTxt` writes the matching robots.txt group, including tokens that never appear in requests, such as `Google-Extended`:
+
+```ts
+import { robotsTxt } from "@victor-studios/verify-ai-bot";
+
+robotsTxt(["training", "dataset"]);
+// User-agent: GPTBot
+// User-agent: ClaudeBot
+// ...
+// Disallow: /
+```
 
 ## Express
 
@@ -167,7 +192,7 @@ The IP ranges are snapshots bundled in `@victor-studios/ai-crawlers`, which is r
 
 ## Related
 
-[ai-crawlers](https://github.com/victor-studios/ai-crawlers) (the dataset this library reads, with the official source for every crawler); [next-indexing-kit](https://github.com/victor-studios/next-indexing-kit) (robots.txt and indexing rules for Next.js).
+[ai-crawlers](https://github.com/victor-studios/ai-crawlers) (the dataset this library reads, with the official source for every crawler); [ai-bot-report](https://github.com/victor-studios/ai-bot-report) (the same checks on your access logs); [next-indexing-kit](https://github.com/victor-studios/next-indexing-kit) (robots.txt and indexing rules for Next.js).
 
 ## Contributing
 

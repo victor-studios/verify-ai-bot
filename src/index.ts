@@ -9,6 +9,7 @@ import {
 } from "./ip-range.js";
 
 export type { RequestIdentity, Verdict, VerificationMethod, VerificationResult } from "./ip-range.js";
+export { type Purpose, robotsTxt } from "./policy.js";
 export type { AdapterOptions, SpoofedAction, TrustProxy } from "./adapter.js";
 
 export interface VerifyRequestOptions extends RequestIdentity {
