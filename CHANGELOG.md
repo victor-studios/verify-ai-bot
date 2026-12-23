@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
+### Fixed
+
+- Installing next to Hono 4 works again. 0.2.0 listed only Hono 5 as a supported version by mistake.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

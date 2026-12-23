@@ -28,3 +28,22 @@ jobs:
       # Builds dist, then runs the tests against the built package.
       - run: npm test
       - run: npm pack --dry-run
+
+  # The oldest framework versions in peerDependencies. Fails if that range is narrowed by mistake.
+  oldest-frameworks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      # Installing the package next to these versions must not need --force.
+      - run: |
+          npm pack
+          mkdir ../user && cd ../user && npm init -y
+          npm install express@4 fastify@5 hono@4 next@15 "$GITHUB_WORKSPACE"/victor-studios-verify-ai-bot-*.tgz
+      - run: npm install --no-save express@4 hono@4 next@15
+      - run: npm test
