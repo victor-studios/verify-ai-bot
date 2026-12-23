@@ -1,6 +1,6 @@
 {
   "name": "@victor-studios/verify-ai-bot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Check that a request claiming to be an AI crawler (GPTBot, ClaudeBot, Googlebot and others) really comes from it, using the operator's published IP ranges and forward-confirmed reverse DNS. Express, Fastify, Hono, Next.js and fetch adapters.",
   "license": "MIT",
   "author": "Victor Studios (https://vstd.io)",

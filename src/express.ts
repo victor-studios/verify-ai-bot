@@ -8,6 +8,11 @@ declare module "http" {
   }
 }
 
+/** Express and Connect shorten req.url inside a mounted app; originalUrl keeps the full path. */
+function originalPath(req: IncomingMessage & { originalUrl?: string }): string {
+  return req.originalUrl ?? req.url ?? "/";
+}
+
 export function verifyAiBot(options: NodeAdapterOptions = {}) {
   checkOptions(options);
   return (req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void): void => {
@@ -18,7 +23,7 @@ export function verifyAiBot(options: NodeAdapterOptions = {}) {
     })
       .then((result) => {
         req.aiBot = result;
-        if (shouldBlock(result, options)) {
+        if (shouldBlock(result, options, originalPath(req), req.headers["user-agent"])) {
           res.statusCode = 403;
           res.setHeader("content-type", "text/plain; charset=utf-8");
           res.end(blockedMessage);

@@ -11,10 +11,11 @@ export function verifyAiBot<RequestType extends Request = Request>(
 ): (request: RequestType) => FetchVerification {
   checkOptions(options);
   return (request) => {
+    const userAgent = request.headers.get("user-agent");
     const result = verifyByIpRange({
-      userAgent: request.headers.get("user-agent"),
+      userAgent,
       ip: clientIp(options.trustProxy, (name) => request.headers.get(name), () => options.getIp?.(request)),
     });
-    return { ...result, blocked: shouldBlock(result, options) };
+    return { ...result, blocked: shouldBlock(result, options, new URL(request.url).pathname, userAgent) };
   };
 }

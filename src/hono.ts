@@ -19,7 +19,7 @@ export function verifyAiBot(options: HonoOptions = {}): MiddlewareHandler<Verify
       dns: options.dns,
     });
     context.set("aiBot", result);
-    if (shouldBlock(result, options)) return context.text(blockedMessage, 403);
+    if (shouldBlock(result, options, context.req.path, context.req.header("user-agent"))) return context.text(blockedMessage, 403);
     await next();
   };
 }
